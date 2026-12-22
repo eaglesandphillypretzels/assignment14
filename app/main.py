@@ -21,8 +21,6 @@ from datetime import datetime, timezone, timedelta
 from uuid import UUID  # For type validation of UUIDs in path parameters
 from typing import List
 
-from httplib2 import re_unsafe
-
 # FastAPI imports
 from fastapi import FastAPI, Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
@@ -33,6 +31,7 @@ from fastapi.templating import Jinja2Templates  # For HTML templates
 from sqlalchemy.orm import Session  # SQLAlchemy database session
 
 import uvicorn  # ASGI server for running FastAPI apps
+import os
 
 # Application imports
 from app.auth.dependencies import get_current_active_user  # Authentication dependency
@@ -77,7 +76,8 @@ app = FastAPI(
 # Static Files and Templates Configuration
 # ------------------------------------------------------------------------------
 # Mount the static files directory for serving CSS, JS, and images
-app.mount("/static", StaticFiles(directory="static"), name="static")
+if os.path.isdir("static"):
+    app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Set up Jinja2 templates directory for HTML rendering
 templates = Jinja2Templates(directory="templates")
@@ -199,7 +199,7 @@ def register(user_create: UserCreate, db: Session = Depends(get_db)):
     """
     Create a new user account.
     """
-    user_data = user_create.dict(exclude={"confirm_password"})
+    user_data = user_create.model_dump(exclude={"confirm_password"})
     try:
         user = User.register(db, user_data)
         db.commit()
@@ -232,10 +232,10 @@ def login_json(user_login: UserLogin, db: Session = Depends(get_db)):
 
     # Ensure expires_at is timezone-aware
     expires_at = auth_result.get("expires_at")
-    if expires_at and expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    else:
+    if not expires_at:
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
+    elif expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
 
     return TokenResponse(
         access_token=auth_result["access_token"],
