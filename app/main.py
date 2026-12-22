@@ -17,13 +17,16 @@ The application follows a RESTful API design with proper separation of concerns:
 
 from contextlib import asynccontextmanager  # Used for startup/shutdown events
 from datetime import datetime, timezone, timedelta
+
 from uuid import UUID  # For type validation of UUIDs in path parameters
 from typing import List
 
+from httplib2 import re_unsafe
+
 # FastAPI imports
-from fastapi import Body, FastAPI, Depends, HTTPException, status, Request, Form
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi import FastAPI, Depends, HTTPException, status, Request
+from fastapi.security import OAuth2PasswordRequestForm
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles  # For serving static files (CSS, JS)
 from fastapi.templating import Jinja2Templates  # For HTML templates
 
@@ -93,7 +96,11 @@ def read_index(request: Request):
     
     Displays the welcome page with links to register and login.
     """
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(
+    request=request, 
+    name="index.html", 
+    context={"request": request}
+)
 
 @app.get("/login", response_class=HTMLResponse, tags=["web"])
 def login_page(request: Request):
@@ -111,7 +118,11 @@ def register_page(request: Request):
     
     Displays a form for new users to create an account.
     """
-    return templates.TemplateResponse("register.html", {"request": request})
+    return templates.TemplateResponse(
+        request=request,
+        name="register.html",
+        context={"request": request}
+    )
 
 @app.get("/dashboard", response_class=HTMLResponse, tags=["web"])
 def dashboard_page(request: Request):
@@ -142,7 +153,11 @@ def view_calculation_page(request: Request, calc_id: str):
     Returns:
         HTMLResponse: Rendered template with calculation ID passed to frontend
     """
-    return templates.TemplateResponse("view_calculation.html", {"request": request, "calc_id": calc_id})
+    return templates.TemplateResponse(
+        request=request,
+        name="view_calculation.html", 
+        context={"request": request, "calc_id": calc_id}
+        )
 
 @app.get("/dashboard/edit/{calc_id}", response_class=HTMLResponse, tags=["web"])
 def edit_calculation_page(request: Request, calc_id: str):
@@ -361,7 +376,7 @@ def update_calculation(
         calculation.inputs = calculation_update.inputs
         calculation.result = calculation.get_result()
 
-    calculation.updated_at = datetime.utcnow()
+    calculation.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(calculation)
     return calculation
@@ -398,5 +413,11 @@ def delete_calculation(
 # Main Block to Run the Server
 # ------------------------------------------------------------------------------
 if __name__ == "__main__":
-    import uvicorn
+    import importlib
+
+    try:
+        uvicorn = importlib.import_module("uvicorn")
+    except ImportError as exc:
+        raise RuntimeError("uvicorn is required to run this application directly") from exc
+
     uvicorn.run("app.main:app", host="127.0.0.1", port=8001, log_level="info")
