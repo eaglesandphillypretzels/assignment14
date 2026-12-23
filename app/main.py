@@ -31,6 +31,7 @@ from fastapi.templating import Jinja2Templates  # For HTML templates
 from sqlalchemy.orm import Session  # SQLAlchemy database session
 
 import uvicorn  # ASGI server for running FastAPI apps
+import math
 import os
 
 # Application imports
@@ -97,10 +98,10 @@ def read_index(request: Request):
     Displays the welcome page with links to register and login.
     """
     return templates.TemplateResponse(
-    request=request, 
-    name="index.html", 
-    context={"request": request}
-)
+        request=request,
+        name="index.html",
+        context={"request": request}
+    )
 
 @app.get("/login", response_class=HTMLResponse, tags=["web"])
 def login_page(request: Request):
@@ -109,7 +110,11 @@ def login_page(request: Request):
     
     Displays a form for users to enter credentials and log in.
     """
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse(
+        request=request
+        name="login.html"
+        context={"request": request}
+    )
 
 @app.get("/register", response_class=HTMLResponse, tags=["web"])
 def register_page(request: Request):
@@ -136,7 +141,11 @@ def dashboard_page(request: Request):
     
     JavaScript in this page calls the API endpoints to fetch and display data.
     """
-    return templates.TemplateResponse("dashboard.html", {"request": request})
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={"request": request}
+    )
 
 @app.get("/dashboard/view/{calc_id}", response_class=HTMLResponse, tags=["web"])
 def view_calculation_page(request: Request, calc_id: str):
@@ -174,7 +183,11 @@ def edit_calculation_page(request: Request, calc_id: str):
     Returns:
         HTMLResponse: Rendered template with calculation ID passed to frontend
     """
-    return templates.TemplateResponse("edit_calculation.html", {"request": request, "calc_id": calc_id})
+    return templates.TemplateResponse(
+        request=request,
+        name="edit_calculation.html",
+        context={"request": request, "calc_id": calc_id}
+    )
 
 
 # ------------------------------------------------------------------------------
