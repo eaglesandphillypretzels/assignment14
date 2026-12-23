@@ -310,10 +310,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updatePreview() {
     const type = calcTypeInput.value;
     const inputsString = calcInputsInput.value;
-    const inputs = inputsString
-      .split(',')
-      .map(num => parseFloat(num.trim()))
-      .filter(num => !isNaN(num));
+    const { inputs, error: validationError } = validateCalculation(type, inputsString);
     
     // Create appropriate operator symbol
     let operator;

@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright, Browser, Page
 
 from app.database import Base, get_engine, get_sessionmaker
 from app.models.user import User
-from app.core.config import Settings
+from app.core.config import settings
 from app.database_init import init_db, drop_db
 
 # ======================================================================================
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 fake = Faker()
 Faker.seed(12345)
 
-test_engine = get_engine(database_url=Settings.DATABASE_URL)
+test_engine = get_engine(database_url=settings.DATABASE_URL)
 TestingSessionLocal = get_sessionmaker(engine=test_engine)
 
 # ======================================================================================
