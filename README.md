@@ -1,3 +1,94 @@
+# Calculations App
+
+A FastAPI web app for creating and managing calculations. Users register, log in, and can browse, read, edit, add and delete (BREAD) their own calculations, through a web interface or a REST API. Data is stored in PostgreSQL.
+
+- **Docker Hub:** https://hub.docker.com/r/badgirljoyjoy/601_module14
+- **GitHub Actions:** https://github.com/eaglesandphillypretzels/assignment14/actions
+
+## Run the application
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```bash
+git clone https://github.com/eaglesandphillypretzels/assignment14.git
+cd assignment14
+docker compose up --build
+```
+
+| Service | Address |
+| --- | --- |
+| Web app | http://localhost:8000 |
+| API docs (Swagger) | http://localhost:8000/docs |
+| pgAdmin | http://localhost:5050 (`admin@example.com` / `admin`) |
+
+Stop it with `Ctrl+C`, then `docker compose down`. The secrets and passwords in `docker-compose.yml` are for local development only.
+
+## API endpoints
+
+Every `/calculations` endpoint needs an `Authorization: Bearer <token>` header. Users can only reach their own calculations; anyone else's return `404`.
+
+| Operation | Request | Success | Errors |
+| --- | --- | --- | --- |
+| Browse | `GET /calculations` | `200` | `401` |
+| Read | `GET /calculations/{id}` | `200` | `400`, `401`, `404` |
+| Edit | `PUT /calculations/{id}` | `200` | `400`, `401`, `404`, `422` |
+| Add | `POST /calculations` | `201` | `400`, `401`, `422` |
+| Delete | `DELETE /calculations/{id}` | `204` | `400`, `401`, `404` |
+
+Accounts use `POST /auth/register` and `POST /auth/login`.
+
+Example body for Add:
+
+```json
+{ "type": "division", "inputs": [100, 2, 5] }
+```
+
+`type` is `addition`, `subtraction`, `multiplication` or `division`, and `inputs` needs at least two numbers. Edit takes new `inputs` only, because the type of a calculation is fixed once it is created.
+
+## Run the tests
+
+You need Python 3.12 and the database from `docker-compose.yml`.
+
+> **Warning:** the tests delete all tables in the database they use. The commands below use the separate `fastapi_test_db`, so your app data is kept.
+
+```bash
+# 1. Start only the database
+docker compose up -d db
+
+# 2. Install the dependencies
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+playwright install chromium
+
+# 3. Point the tests at the test database
+export DATABASE_URL=postgresql://postgres:postgres@localhost:5432/fastapi_test_db
+# Windows PowerShell: $env:DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fastapi_test_db"
+
+# 4. Run everything
+pytest
+```
+
+Run one group at a time:
+
+```bash
+pytest tests/unit/ tests/integration/ --cov=app --cov-fail-under=90   # fails below 90% coverage
+pytest tests/e2e/ --no-cov                                            # Playwright browser tests
+```
+
+The E2E tests start the app themselves. An HTML coverage report is written to `htmlcov/index.html`.
+
+## CI/CD
+
+`.github/workflows/test.yml` runs on every push and pull request to `main`:
+
+1. **test:** unit and integration tests (at least 90% coverage), then the Playwright tests
+2. **security:** Trivy scan of the Docker image, which fails on critical or high vulnerabilities that have a fix
+3. **deploy:** builds the image and pushes it to Docker Hub (`main` only)
+
+The deploy job needs two repository secrets: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+
+
 # 📦 Project Setup
 
 ---
