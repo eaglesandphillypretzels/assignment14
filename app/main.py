@@ -111,8 +111,8 @@ def login_page(request: Request):
     Displays a form for users to enter credentials and log in.
     """
     return templates.TemplateResponse(
-        request=request
-        name="login.html"
+        request=request,
+        name="login.html",
         context={"request": request}
     )
 
@@ -287,7 +287,22 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
 # ------------------------------------------------------------------------------
 # Calculations Endpoints (BREAD)
 # ------------------------------------------------------------------------------
+def compute_result(calculation: Calculation) -> float:
+    """
+    Compute a calculation's result, rejecting numbers that JSON cannot represent.
+
+    Python accepts NaN and Infinity as floats, and a result that is too large
+    becomes Infinity instead of raising an error.
+    """
+    if not all(math.isfinite(value) for value in calculation.inputs):
+        raise ValueError("Inputs must be finite numbers.")
+    result = calculation.get_result()
+    if not math.isfinite(result):
+        raise ValueError("The result is too large to calculate.")
+    return result
+
 # Create (Add) Calculation
+
 @app.post(
     "/calculations",
     response_model=CalculationResponse,
