@@ -324,7 +324,7 @@ def create_calculation(
             user_id=current_user.id,
             inputs=calculation_data.inputs,
         )
-        setattr(new_calculation, "result", new_calculation.get_result())
+        new_calculation.result = compute_result(new_calculation)
 
         db.add(new_calculation)
         db.commit()
@@ -346,9 +346,14 @@ def list_calculations(
     db: Session = Depends(get_db)
 ):
     """
-    List all calculations belonging to the current authenticated user.
+    List all calculations belonging to the current authenticated user, newest first.
     """
-    calculations = db.query(Calculation).filter(Calculation.user_id == current_user.id).all()
+    calculations = (
+        db.query(Calculation)
+        .filter(Calculation.user_id == current_user.id)
+        .order_by(Calculation.created_at.desc())
+        .all()
+    )
     return calculations
 
 
@@ -401,8 +406,16 @@ def update_calculation(
         raise HTTPException(status_code=404, detail="Calculation not found.")
 
     if calculation_update.inputs is not None:
-        calculation.inputs = calculation_update.inputs
-        calculation.result = calculation.get_result()
+        try:
+            calculation.inputs = calculation_update.inputs
+            calculation.result = compute_result(calculation)
+        except ValueError as e:
+            # e.g. changing a division so that it divides by zero
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(e)
+            )
 
     calculation.updated_at = datetime.now(timezone.utc)
     db.commit()
