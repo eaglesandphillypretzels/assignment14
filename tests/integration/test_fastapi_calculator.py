@@ -22,12 +22,12 @@ def _parse_datetime(dt_str: str) -> datetime:
         dt_str = dt_str.replace('Z', '+00:00')
     return datetime.fromisoformat(dt_str)
 
-def register_and_login(base_url: str, user_data: dict) -> dict:
+def register_and_login(api_url: str, user_data: dict) -> dict:
     """
     Registers a new user and logs in, returning the token response data.
     """
-    reg_url = f"{base_url}/auth/register"
-    login_url = f"{base_url}/auth/login"
+    reg_url = f"{api_url}/auth/register"
+    login_url = f"{api_url}/auth/login"
     
     reg_response = requests.post(reg_url, json=user_data)
     assert reg_response.status_code == 201, f"User registration failed: {reg_response.text}"
@@ -43,14 +43,14 @@ def register_and_login(base_url: str, user_data: dict) -> dict:
 # ---------------------------------------------------------------------------
 # Health and Auth Endpoint Tests
 # ---------------------------------------------------------------------------
-def test_health_endpoint(base_url: str):
-    url = f"{base_url}/health"
+def test_health_endpoint(api_url: str):
+    url = f"{api_url}/health"
     response = requests.get(url)
     assert response.status_code == 200, f"Expected status code 200 but got {response.status_code}. Response: {response.text}"
     assert response.json() == {"status": "ok"}, "Unexpected response from /health."
 
-def test_user_registration(base_url: str):
-    url = f"{base_url}/auth/register"
+def test_user_registration(api_url: str):
+    url = f"{api_url}/auth/register"
     payload = {
         "first_name": "Alice",
         "last_name": "Smith",
@@ -71,9 +71,9 @@ def test_user_registration(base_url: str):
     assert data["is_active"] is True
     assert data["is_verified"] is False
 
-def test_user_login(base_url: str):
-    reg_url = f"{base_url}/auth/register"
-    login_url = f"{base_url}/auth/login"
+def test_user_login(api_url: str):
+    reg_url = f"{api_url}/auth/register"
+    login_url = f"{api_url}/auth/login"
     
     test_user = {
         "first_name": "Bob",
@@ -134,7 +134,7 @@ def test_user_login(base_url: str):
 # Calculations Endpoints Integration Tests
 # ---------------------------------------------------------------------------
 # Note: All calculation creation requests now use the /calculations endpoint (not /calculations/add)
-def test_create_calculation_addition(base_url: str):
+def test_create_calculation_addition(api_url: str):
     user_data = {
         "first_name": "Calc",
         "last_name": "Adder",
@@ -143,10 +143,10 @@ def test_create_calculation_addition(base_url: str):
         "password": "SecurePass123!",
         "confirm_password": "SecurePass123!"
     }
-    token_data = register_and_login(base_url, user_data)
+    token_data = register_and_login(api_url, user_data)
     access_token = token_data["access_token"]
     headers = {"Authorization": f"Bearer {access_token}"}
-    url = f"{base_url}/calculations"
+    url = f"{api_url}/calculations"
     payload = {
         "type": "addition",
         "inputs": [10.5, 3, 2],
@@ -157,7 +157,7 @@ def test_create_calculation_addition(base_url: str):
     data = response.json()
     assert "result" in data and data["result"] == 15.5, f"Expected result 15.5, got {data.get('result')}"
 
-def test_create_calculation_subtraction(base_url: str):
+def test_create_calculation_subtraction(api_url: str):
     user_data = {
         "first_name": "Calc",
         "last_name": "Subtractor",
@@ -166,10 +166,10 @@ def test_create_calculation_subtraction(base_url: str):
         "password": "SecurePass123!",
         "confirm_password": "SecurePass123!"
     }
-    token_data = register_and_login(base_url, user_data)
+    token_data = register_and_login(api_url, user_data)
     access_token = token_data["access_token"]
     headers = {"Authorization": f"Bearer {access_token}"}
-    url = f"{base_url}/calculations"
+    url = f"{api_url}/calculations"
     payload = {
         "type": "subtraction",
         "inputs": [10, 3, 2],
@@ -181,7 +181,7 @@ def test_create_calculation_subtraction(base_url: str):
     # Expected result: 10 - 3 - 2 = 5
     assert "result" in data and data["result"] == 5, f"Expected result 5, got {data.get('result')}"
 
-def test_create_calculation_multiplication(base_url: str):
+def test_create_calculation_multiplication(api_url: str):
     user_data = {
         "first_name": "Calc",
         "last_name": "Multiplier",
@@ -190,10 +190,10 @@ def test_create_calculation_multiplication(base_url: str):
         "password": "SecurePass123!",
         "confirm_password": "SecurePass123!"
     }
-    token_data = register_and_login(base_url, user_data)
+    token_data = register_and_login(api_url, user_data)
     access_token = token_data["access_token"]
     headers = {"Authorization": f"Bearer {access_token}"}
-    url = f"{base_url}/calculations"
+    url = f"{api_url}/calculations"
     payload = {
         "type": "multiplication",
         "inputs": [2, 3, 4],
@@ -205,7 +205,7 @@ def test_create_calculation_multiplication(base_url: str):
     # Expected result: 2 * 3 * 4 = 24
     assert "result" in data and data["result"] == 24, f"Expected result 24, got {data.get('result')}"
 
-def test_create_calculation_division(base_url: str):
+def test_create_calculation_division(api_url: str):
     user_data = {
         "first_name": "Calc",
         "last_name": "Divider",
@@ -214,10 +214,10 @@ def test_create_calculation_division(base_url: str):
         "password": "SecurePass123!",
         "confirm_password": "SecurePass123!"
     }
-    token_data = register_and_login(base_url, user_data)
+    token_data = register_and_login(api_url, user_data)
     access_token = token_data["access_token"]
     headers = {"Authorization": f"Bearer {access_token}"}
-    url = f"{base_url}/calculations"
+    url = f"{api_url}/calculations"
     payload = {
         "type": "division",
         "inputs": [100, 2, 5],
@@ -229,7 +229,7 @@ def test_create_calculation_division(base_url: str):
     # Expected result: 100 / 2 / 5 = 10
     assert "result" in data and data["result"] == 10, f"Expected result 10, got {data.get('result')}"
 
-def test_list_get_update_delete_calculation(base_url: str):
+def test_list_get_update_delete_calculation(api_url: str):
     user_data = {
         "first_name": "Calc",
         "last_name": "CRUD",
@@ -238,12 +238,12 @@ def test_list_get_update_delete_calculation(base_url: str):
         "password": "SecurePass123!",
         "confirm_password": "SecurePass123!"
     }
-    token_data = register_and_login(base_url, user_data)
+    token_data = register_and_login(api_url, user_data)
     access_token = token_data["access_token"]
     headers = {"Authorization": f"Bearer {access_token}"}
     
     # Create a calculation (e.g., multiplication)
-    create_url = f"{base_url}/calculations"
+    create_url = f"{api_url}/calculations"
     payload = {
         "type": "multiplication",
         "inputs": [3, 4],
@@ -255,21 +255,21 @@ def test_list_get_update_delete_calculation(base_url: str):
     calc_id = calc["id"]
     
     # List calculations
-    list_url = f"{base_url}/calculations"
+    list_url = f"{api_url}/calculations"
     list_response = requests.get(list_url, headers=headers)
     assert list_response.status_code == 200, f"List calculations failed: {list_response.text}"
     calc_list = list_response.json()
     assert any(c["id"] == calc_id for c in calc_list), "Created calculation not found in list"
     
     # Get calculation by ID
-    get_url = f"{base_url}/calculations/{calc_id}"
+    get_url = f"{api_url}/calculations/{calc_id}"
     get_response = requests.get(get_url, headers=headers)
     assert get_response.status_code == 200, f"Get calculation failed: {get_response.text}"
     get_calc = get_response.json()
     assert get_calc["id"] == calc_id, "Mismatch in calculation id"
     
     # Update calculation: change inputs (e.g., from [3,4] to [5,6])
-    update_url = f"{base_url}/calculations/{calc_id}"
+    update_url = f"{api_url}/calculations/{calc_id}"
     update_payload = {"inputs": [5, 6]}
     update_response = requests.put(update_url, json=update_payload, headers=headers)
     assert update_response.status_code == 200, f"Update calculation failed: {update_response.text}"
@@ -279,7 +279,7 @@ def test_list_get_update_delete_calculation(base_url: str):
     assert updated_calc["result"] == expected_result, f"Expected updated result {expected_result}, got {updated_calc['result']}"
     
     # Delete calculation
-    delete_url = f"{base_url}/calculations/{calc_id}"
+    delete_url = f"{api_url}/calculations/{calc_id}"
     delete_response = requests.delete(delete_url, headers=headers)
     assert delete_response.status_code == 204, f"Delete calculation failed: {delete_response.text}"
     

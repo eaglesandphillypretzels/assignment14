@@ -310,7 +310,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updatePreview() {
     const type = calcTypeInput.value;
     const inputsString = calcInputsInput.value;
-    
+    const { inputs, error: validationError } = validateCalculation(type, inputsString);
     
     // Create appropriate operator symbol
     let operator;
