@@ -186,8 +186,9 @@ def fastapi_server():
     logger.info(f"Starting FastAPI server on port {base_port}...")
 
     process = subprocess.Popen(
-        ['uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', str(base_port)],
-        stdout=subprocess.PIPE,
+        ['uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', str(base_port),
+        '--log-level', 'warning'],  # keep output small: a full, unread pipe would block the server
+        stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
         text=True,
         cwd='.'  # ensure the working directory is set correctly
@@ -264,8 +265,9 @@ def pytest_addoption(parser):
 
 def pytest_collection_modifyitems(config, items):
     """
-    Skip tests marked as 'slow' unless --run-slow is specified.
+    Skip tests marked as 'slow' unless --run-slow is specified, and run the E2E tests last: Playwright keeps an event loop running, which breaks any async test that comes after it.
     """
+    items.sort(key=lambda item: "e2e" in item.keywords)
     if not config.getoption("--run-slow"):
         skip_slow = pytest.mark.skip(reason="use --run-slow to run")
         for item in items:

@@ -10,7 +10,7 @@ from app.models.calculation import Calculation
 # Helper Fixtures and Functions
 # ---------------------------------------------------------------------------
 @pytest.fixture
-def base_url(fastapi_server: str) -> str:
+def api_url(fastapi_server: str) -> str:
     """
     Returns the FastAPI server base URL without a trailing slash.
     """
