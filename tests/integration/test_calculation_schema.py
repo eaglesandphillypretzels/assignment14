@@ -77,7 +77,7 @@ def test_calculation_update_valid():
 
 def test_calculation_update_no_fields():
     """Test that an empty update is allowed (i.e., no fields)."""
-    calc_update = CalculationUpdate()
+    calc_update = CalculationUpdate(**{})
     assert calc_update.inputs is None
 
 def test_calculation_response_valid():
