@@ -310,7 +310,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updatePreview() {
     const type = calcTypeInput.value;
     const inputsString = calcInputsInput.value;
-    const { inputs, error: validationError } = validateCalculation(type, inputsString);
+    
     
     // Create appropriate operator symbol
     let operator;
@@ -332,12 +332,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     
     // Update preview section
-    if (inputs.length < 2) {
-      previewResult.innerHTML = `
-        <p class="text-gray-500 text-center">
-          Enter at least two valid numbers to see the preview
-        </p>
-      `;
+    if (validationError) {
+      previewResult.innerHTML = '<p class="text-gray-500 text-center"></p>';
+      previewResult.firstChild.textContent = validationError;
       return;
     }
     
@@ -420,20 +417,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     const submitButton = e.target.querySelector('button[type="submit"]');
     const originalButtonContent = submitButton.innerHTML;
     
-    // Parse input string into an array of floats
-    const newInputs = calcInputsInput.value
-      .split(',')
-      .map(num => parseFloat(num.trim()))
-      .filter(num => !isNaN(num));
+    // Parse and validate the inputs
+    const { inputs: newInputs, error: validationError } = validateCalculation(
+      calcTypeInput.value,
+      calcInputsInput.value
+    );
 
     // Validate inputs
-    if (newInputs.length < 2) {
-      showError('Please enter at least two valid numbers separated by commas.');
+    if (validationError) {
+      showError(validationError);
       
       // Add error class to the input
       calcInputsInput.classList.add('border-red-500', 'bg-red-50');
       document.getElementById('inputHelp').classList.add('text-red-500');
-      document.getElementById('inputHelp').textContent = 'At least two valid numbers are required.';
+      document.getElementById('inputHelp').textContent = validationError;
       
       // Focus the input
       calcInputsInput.focus();
@@ -452,12 +449,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         calcInputsInput.removeEventListener('input', removeErrorOnce);
       });
       
-      return;
-    }
-    
-    // Check for division by zero
-    if (calcTypeInput.value === 'division' && newInputs.some((value, index) => index > 0 && value === 0)) {
-      showError('Division by zero is not allowed.');
       return;
     }
 
@@ -486,7 +477,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         // Try to parse any error message from the API
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || 'Failed to update calculation');
+        throw new Error(apiErrorMessage(errorData, 'Failed to update calculation'));
       }
       
       // Get the updated calculation

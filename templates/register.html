@@ -251,7 +251,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.detail || 'Registration failed');
+              throw new Error(apiErrorMessage(data, 'Registration failed'));
             }
 
             // Show success message
